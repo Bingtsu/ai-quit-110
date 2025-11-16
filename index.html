@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <title>生成式 AI 能力認證｜線上題庫刷題系統</title>
+    <!-- React & Babel（直接用 CDN） -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: #f5f5f5;
+        margin: 0;
+        padding: 16px;
+      }
+      .container {
+        max-width: 880px;
+        margin: 0 auto;
+      }
+      .card {
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 20px 24px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+        margin-top: 12px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0 0 8px 0;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .badge {
+        font-size: 12px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #fff7e6;
+        color: #ad6800;
+        margin-left: 8px;
+      }
+      .meta {
+        font-size: 13px;
+        color: #666;
+      }
+      .question {
+        font-size: 18px;
+        line-height: 1.6;
+        margin-bottom: 16px;
+        white-space: pre-wrap;
+      }
+      .choices {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .choice {
+        border-radius: 12px;
+        border: 1px solid #d9d9d9;
+        padding: 8px 10px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        font-size: 15px;
+      }
+      .choice input {
+        margin-right: 8px;
+      }
+      .choice.correct {
+        border-color: #52c41a;
+        background: #f6ffed;
+      }
+      .choice.wrong {
+        border-color: #ff4d4f;
+        background: #fff1f0;
+      }
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      button {
+        border-radius: 999px;
+        border: 1px solid #d9d9d9;
+        background: #ffffff;
+        padding: 6px 14px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      button.primary {
+        background: #1677ff;
+        color: white;
+        border-color: #1677ff;
+      }
+      button.secondary {
+        background: #f5f5f5;
+      }
+      .answer-box {
+        border-radius: 12px;
+        border: 1px solid #d9d9d9;
+        background: #fafafa;
+        padding: 10px 12px;
+        font-size: 14px;
+        display: flex;
+        gap: 8px;
+      }
+      .answer-box-title {
+        font-weight: 600;
+      }
+      .footer-note {
+        font-size: 12px;
+        color: #888;
+        margin-top: 8px;
+        line-height: 1.5;
+      }
+      .alert {
+        font-size: 13px;
+        color: #ad6800;
+        background: #fffbe6;
+        border: 1px solid #ffe58f;
+        padding: 8px 10px;
+        border-radius: 12px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const QUESTIONS_URL =
+        "https://gist.githubusercontent.com/Bingtsu/8ddb00e7745704f98bddca081b4531b1/raw/112215b20ebc0dbf52864aa46336b6f67ab539a4/ai-quiz-110.json";
+
+      // 線上題庫載入失敗時的備用題庫（少量示範題，避免畫面全空白）
+      const FALLBACK_QUESTIONS = [
+        {
+          id: "1",
+          type: "single",
+          question:
+            "在 2017 年被提出，其創新的『自注意力機制』成為現代大型語言模型（如 GPT、BERT）共同基礎的神經網路架構是什麼？",
+          choices: [
+            { id: "A", text: "卷積神經網路 (CNN)" },
+            { id: "B", text: "遞歸神經網路 (RNN)" },
+            { id: "C", text: "Transformer 模型" },
+            { id: "D", text: "生成對抗網路 (GAN)" }
+          ],
+          answer: ["C"]
+        },
+        {
+          id: "2",
+          type: "single",
+          question: "生成式 AI 與傳統分析型 AI 最根本的區別在於？",
+          choices: [
+            { id: "A", text: "運算速度的快慢" },
+            { id: "B", text: "是否需要使用雲端伺服器" },
+            { id: "C", text: "創造全新內容的能力" },
+            { id: "D", text: "對程式設計師的依賴程度" }
+          ],
+          answer: ["C"]
+        },
+        {
+          id: "101",
+          type: "multiple",
+          question:
+            "下列哪兩項是大型語言模型（LLM）目前面臨的主要技術挑戰？（五選二）",
+          choices: [
+            { id: "A", text: "偶爾產生不準確的 AI 幻覺" },
+            { id: "B", text: "無法理解中文等非英語語言" },
+            { id: "C", text: "模型參數數量過小" },
+            { id: "D", text: "訓練與推論耗費大量能源" },
+            { id: "E", text: "運算速度過慢，無法即時對話" }
+          ],
+          answer: ["A", "D"]
+        }
+      ];
+
+      function App() {
+        const [questions, setQuestions] = React.useState(null);
+        const [loadError, setLoadError] = React.useState(null);
+        const [idx, setIdx] = React.useState(0);
+        const [showAns, setShowAns] = React.useState(false);
+        const [record, setRecord] = React.useState({});
+
+        React.useEffect(() => {
+          let cancelled = false;
+
+          async function loadQuestions() {
+            try {
+              setLoadError(null);
+              const res = await fetch(QUESTIONS_URL);
+              if (!res.ok) {
+                throw new Error("HTTP 狀態碼：" + res.status);
+              }
+              const data = await res.json();
+              if (!Array.isArray(data)) {
+                throw new Error("題庫 JSON 應為陣列格式");
+              }
+
+              const normalized = data.map((item, i) => {
+                const baseId = String(item.id ?? i + 1);
+                const type =
+                  item.type === "multiple" ? "multiple" : "single";
+                const question = String(item.question ?? "");
+                const rawChoices = Array.isArray(item.choices)
+                  ? item.choices
+                  : [];
+                const choices = rawChoices.map((c, idx2) => ({
+                  id: String(c.id ?? String.fromCharCode(65 + idx2)),
+                  text: String(c.text ?? "")
+                }));
+                const answerArr = Array.isArray(item.answer)
+                  ? item.answer
+                  : [];
+
+                return {
+                  id: baseId,
+                  type,
+                  question,
+                  choices,
+                  answer: answerArr.map(x => String(x))
+                };
+              });
+
+              if (!cancelled) {
+                setQuestions(normalized);
+                setIdx(0);
+                setRecord({});
+                setShowAns(false);
+              }
+            } catch (err) {
+              console.error("題庫載入失敗", err);
+              if (!cancelled) {
+                setLoadError(
+                  "線上題庫載入失敗，已改用內建示範題庫。請檢查 JSON 連結與結構。"
+                );
+                setQuestions(FALLBACK_QUESTIONS);
+                setIdx(0);
+                setRecord({});
+                setShowAns(false);
+              }
+            }
+          }
+
+          loadQuestions();
+
+          return () => {
+            cancelled = true;
+          };
+        }, []);
+
+        function toggleChoice(qid, cid, isMulti) {
+          setRecord(prev => {
+            const curr = prev[qid] || [];
+            if (isMulti) {
+              const set = new Set(curr);
+              if (set.has(cid)) set.delete(cid);
+              else set.add(cid);
+              return { ...prev, [qid]: Array.from(set) };
+            }
+            return { ...prev, [qid]: [cid] };
+          });
+        }
+
+        if (!questions) {
+          return (
+            <div className="container">
+              <h1>📚 生成式 AI 能力認證｜線上刷題系統</h1>
+              <div className="card">題庫載入中⋯⋯</div>
+            </div>
+          );
+        }
+
+        const total = questions.length;
+        const safeIdx = Math.min(Math.max(idx, 0), Math.max(total - 1, 0));
+        const q = questions[safeIdx];
+
+        const correctCount = questions.reduce((sum, qItem) => {
+          const sel = (record[qItem.id] || []).slice().sort().join("");
+          const ans = qItem.answer.slice().sort().join("");
+          return sel && sel === ans ? sum + 1 : sum;
+        }, 0);
+
+        const answerDisplay = q.answer
+          .map(a => {
+            const choice = q.choices.find(c => c.id === a);
+            const text = choice ? choice.text : "";
+            return a + ". " + text;
+          })
+          .join("；");
+
+        return (
+          <div className="container">
+            <h1>
+              📚 生成式 AI 能力認證｜線上題庫刷題系統
+            </h1>
+            {loadError && <div className="alert">{loadError}</div>}
+
+            <div className="card">
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  marginBottom: 8
+                }}
+              >
+                <div>
+                  第 {safeIdx + 1} / {total} 題
+                  {q.type === "multiple" && (
+                    <span className="badge">
+                      複選題（可多選；需全對才得分）
+                    </span>
+                  )}
+                </div>
+                <div className="meta">目前正確：{correctCount} 題</div>
+              </div>
+
+              <div className="question">{q.question}</div>
+
+              <div className="choices">
+                {q.choices.map(ch => {
+                  const selected = (record[q.id] || []).includes(ch.id);
+                  const isCorrect = q.answer.includes(ch.id);
+                  let cls = "choice";
+                  if (showAns) {
+                    if (isCorrect) cls += " correct";
+                    else if (selected) cls += " wrong";
+                  }
+                  return (
+                    <label key={ch.id} className={cls}>
+                      <input
+                        type={q.type === "multiple" ? "checkbox" : "radio"}
+                        name={q.id}
+                        checked={selected}
+                        onChange={() =>
+                          toggleChoice(q.id, ch.id, q.type === "multiple")
+                        }
+                      />
+                      {ch.id}. {ch.text}
+                    </label>
+                  );
+                })}
+              </div>
+
+              <div className="btn-row">
+                <button
+                  onClick={() => {
+                    setIdx(i => Math.max(0, i - 1));
+                    setShowAns(false);
+                  }}
+                >
+                  上一題
+                </button>
+                <button
+                  onClick={() => {
+                    setIdx(i => Math.min(total - 1, i + 1));
+                    setShowAns(false);
+                  }}
+                >
+                  下一題
+                </button>
+                <button onClick={() => setShowAns(s => !s)}>
+                  {showAns ? "隱藏解答" : "顯示解答"}
+                </button>
+                <button
+                  className="secondary"
+                  onClick={() => {
+                    const score = correctCount;
+                    const pct =
+                      total > 0 ? ((score / total) * 100).toFixed(1) : "0.0";
+                    alert(
+                      `成績：${score}/${total}（正確率 ${pct}%）`
+                    );
+                  }}
+                >
+                  交卷
+                </button>
+              </div>
+
+              {showAns && (
+                <div className="answer-box">
+                  <div>
+                    <div className="answer-box-title">正確答案：</div>
+                    <div style={{ marginTop: 4 }}>{answerDisplay}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="footer-note">
+              提示：若要更新或擴充題庫，只需修改線上 JSON 檔內容，前端程式不用改。
+              題目數量不限，系統會自動依照題數調整題號與計分。
+            </div>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
